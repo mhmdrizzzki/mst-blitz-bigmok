@@ -8,8 +8,8 @@ An entry for make.fun's **Minimum Spanning Tree Blitz: Fastest Solver Wins** —
 
 `main.py` reads one graph from `/input/<id>.in` and writes the exact minimum
 spanning tree total to `/output/<id>.out`, or `-1` when the graph is not
-connected. It sorts the edges once with Python's C-level `sorted()` and scans
-them with an inlined union-find (path halving, union by size), stopping as soon
-as `n - 1` edges are in.
+connected. It packs each edge into one integer (`w << 34 | u << 17 | v`), sorts the plain
+integers with Python's C-level sort, and scans them with an inlined union-find
+(path halving, union by size), stopping as soon as `n - 1` edges are in.
 
 MIT licensed.

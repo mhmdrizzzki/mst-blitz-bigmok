@@ -3,12 +3,19 @@
 tree of one graph, or -1 when it is not connected.
 
 Reads the graph from /input/<id>.in and writes the answer to /output/<id>.out.
-Kruskal over a single C-level sort; union-find with path halving and union by
-size, stopping the moment n-1 edges are in. Weights and the total are Python
-ints, so a total past 2^63 stays exact.
+
+Kruskal, but the sort is done on one integer per edge instead of a tuple:
+each edge is packed as ``w << 34 | u << 17 | v`` (vertices stay under 2^17, so
+the fields never collide) and Python's C-level list sort orders the plain ints
+faster than it orders tuples. The scan is an inlined union-find with path
+halving and union by size, stopping the moment n-1 edges are in. Weights and
+the total are Python ints, so a total past 2^63 stays exact.
 """
 import os
 import sys
+
+SHIFT = 17
+MASK = (1 << SHIFT) - 1  # 131071, above the 50000-vertex cap
 
 
 def solve(nums):
@@ -18,15 +25,21 @@ def solve(nums):
         return 0
     if m == 0:
         return -1
-    # layout: n, m, then (u, v, w) per edge -> weights, then the two endpoints.
-    # sorted() keys on the weight first, so no key function is needed.
-    edges = sorted(zip(nums[4::3], nums[2::3], nums[3::3]))
-    del nums  # the flat token list is not needed past this point
+    # layout: n, m, then (u, v, w) per edge.
+    weights = nums[4::3]
+    left = nums[2::3]
+    right = nums[3::3]
+    packed = [(w << (2 * SHIFT)) | (u << SHIFT) | v
+              for w, u, v in zip(weights, left, right)]
+    del nums, weights, left, right
+    packed.sort()
     parent = list(range(n))
     size = [1] * n
     total = 0
     need = n - 1
-    for w, u, v in edges:
+    for key in packed:
+        v = key & MASK
+        u = (key >> SHIFT) & MASK
         if u == v:  # a loop joins no two components
             continue
         ru = u
@@ -42,7 +55,7 @@ def solve(nums):
                 ru, rv = rv, ru
             parent[rv] = ru
             size[ru] += size[rv]
-            total += w
+            total += key >> (2 * SHIFT)
             need -= 1
             if need == 0:
                 break
